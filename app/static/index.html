@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vaani | Server status</title>
+  <style>
+    body { margin: 0; min-height: 100svh; display: grid; place-items: center;
+      background: #f6f5ff; color: #201842; font: 1rem system-ui, sans-serif; }
+    main { text-align: center; padding: 2rem 1rem; }
+    h1 { font-size: 3.5rem; letter-spacing: -.06em; margin: .25rem 0; }
+    p { margin: 0 0 2rem; color: #605977; }
+    #status { font-weight: 600; }
+    #status::before { content: "●"; margin-right: .5rem; }
+    .online { color: #10713d; }
+    .offline { color: #b42332; }
+    a { color: #5435b6; text-underline-offset: .25rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <svg width="76" height="56" viewBox="0 0 76 56" aria-hidden="true">
+      <path d="M5 25v6 M16 16v24 M27 6v44 M38 19v18 M49 11v34 M60 20v16 M71 25v6"
+            stroke="#7051dc" stroke-width="6" stroke-linecap="round"/>
+    </svg>
+    <h1>Vaani</h1>
+    <p>Under construction</p>
+    <p id="status" role="status">Checking server…</p>
+    <a href="/docs">API documentation</a>
+  </main>
+  <script type="module">
+    const status = document.querySelector("#status");
+    let online = false;
+    try {
+      const response = await fetch("/api/health", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000)
+      });
+      online = response.ok && (await response.json()).status === "ok";
+    } catch {
+      // A timeout, connection error or invalid JSON leaves the status offline.
+    }
+    status.textContent = online ? "Server is running" : "Server not reachable";
+    status.className = online ? "online" : "offline";
+  </script>
+</body>
+</html>
