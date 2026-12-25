@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.config import Settings
 from app.db.session import Database
+from app.services.sarvam import close_client
 
 logger = logging.getLogger("vaani")
 logger.setLevel(logging.INFO)
@@ -21,6 +22,7 @@ async def lifespan(app: FastAPI):
         yield
     finally:
         await db.engine.dispose()
+        await close_client()
 
 
 def create_app(settings: Settings) -> FastAPI:
