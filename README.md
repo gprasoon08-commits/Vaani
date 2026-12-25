@@ -91,3 +91,31 @@ files. No real speech or translation service is involved.
   to open unless a closing time exists. Other missing required fields stop
   startup for manual migration. Existing column types and constraints are
   not rewritten.
+
+## Stage 3 — Text translation
+
+Run `python -m pytest -q` in the activated environment for offline checks.
+The automated tests use fakes and an in-memory HTTP transport. No Sarvam
+account is needed for these tests or for the health endpoint.
+
+For an optional **live** check, set SARVAM_API_KEY privately in your local
+.env file and run the following from the project root in Windows CMD:
+
+```bat
+.venv\Scripts\activate.bat
+python -X utf8 -m scripts.manual_translation
+```
+
+This sends six sample translations to Sarvam and may consume credits.
+Look for one result per direction between Telugu, Hindi and English.
+Review the meaning in each language. The script exits with a nonzero code
+if configuration is missing or any request fails. Keep the key off the
+frontend and out of Git.
+
+The backend creates a shared asynchronous SDK client on first use. Each
+request uses sarvam-translate:v1 in formal mode with a 15-second timeout.
+SDK retries can make overall waiting time longer. Supported codes are
+te-IN, hi-IN and en-IN. Input above 2,000 characters is rejected. Blank
+text and same-language text pass through unchanged after validation.
+Provider errors expose a short message and status code. No translation
+route or speech processing is included in this stage.
