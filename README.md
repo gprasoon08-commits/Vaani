@@ -21,8 +21,8 @@ if not exist .env copy .env.example .env
 The last command creates a local settings file without replacing an existing
 one. Leave both secrets blank for Stage 1. Never share or commit .env.
 Settings come from .env, with Windows environment variables taking priority.
-The database URL and token lifetime (7200 seconds, or two hours) are for
-later stages. No database or Sarvam account is needed for this check.
+The token lifetime (7200 seconds, or two hours) is for
+later stages. SQLite is created automatically. No Sarvam account is needed.
 
 ### Start and verify
 
@@ -56,5 +56,38 @@ Press Ctrl+C in the server window to stop Uvicorn. Then run:
 python -m pytest -q
 ```
 
-Expect three passing tests. They use an in-memory web client, a temporary
+The suite covers the status page, health endpoint and database. They use an in-memory web client, a temporary
 database path and a test secret. They need no running server or API key.
+
+## Stage 2 — Verify the SQLite database
+
+Run the same one-worker Uvicorn command above from the repository root.
+FastAPI now prepares the database before accepting requests and releases
+the engine on shutdown. With the default settings, a local file named
+`vaani.db` appears. Keep this file private and out of Git.
+
+After checking the homepage and health endpoint, press Ctrl+C and run
+these commands in the activated environment. The first opens the default
+database read-only and lists its tables.
+
+```bat
+python -c "import sqlite3; db=sqlite3.connect('file:vaani.db?mode=ro', uri=True); print(db.execute('SELECT name FROM sqlite_master WHERE type=? ORDER BY name', ('table',)).fetchall()); db.close()"
+python -m pytest -q
+```
+
+Expect messages, participants, rooms and turn_events. Tests use temporary
+files. No real speech or translation service is involved.
+
+- Rooms group a conversation under a unique code. Participants belong to a room.
+- Messages store both texts and link to the speaker and room. The optional
+  turn_events log can record who started or stopped speaking.
+- A session groups database operations. Commit to save changes. Awaiting
+  SQLite calls lets the server handle other work while it waits. NullPool
+  closes returned connections. SQLite still allows only one writer at a time.
+- Use timezone-aware timestamps. The database stores UTC and treats existing
+  timestamps without a timezone as UTC.
+- Back up existing data before upgrades. Startup creates missing tables and
+  adds missing closed_at, status and rejoin_key_hash columns. Rooms default
+  to open unless a closing time exists. Other missing required fields stop
+  startup for manual migration. Existing column types and constraints are
+  not rewritten.
